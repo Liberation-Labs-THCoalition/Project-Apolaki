@@ -72,7 +72,7 @@ def brand_path() -> Path:
 def brand() -> dict:
     path = brand_path()
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {**DEFAULT_BRAND, **BRAND_TEXT_DEFAULTS}
     return {**DEFAULT_BRAND, **BRAND_TEXT_DEFAULTS,

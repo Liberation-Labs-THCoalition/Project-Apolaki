@@ -46,7 +46,7 @@ def stop_reason() -> str | None:
     if not (path.exists() or path.is_symlink()):
         return None
     try:
-        text = path.read_text(errors="replace").strip()
+        text = path.read_text(encoding="utf-8", errors="replace").strip()
     except OSError as e:                     # a folder, no permission, a dangling link: stopped all the same
         return f"the file can't be read ({type(e).__name__}), so it stops anyway"
     return " ".join(text.split())[:300] or "no reason given"
@@ -67,7 +67,8 @@ def request(reason: str, by: str) -> Path:
         raise ValueError("say who is stopping it")
     path = stop_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(f"{reason.strip()} (by {by.strip()}, {datetime.now(timezone.utc).isoformat(timespec='seconds')})\n")
+    stamp = datetime.now(timezone.utc).isoformat(timespec='seconds')
+    path.write_text(f"{reason.strip()} (by {by.strip()}, {stamp})\n", encoding="utf-8")
     return path
 
 

@@ -203,7 +203,7 @@ def _queue_paths(item_id: str) -> list[Path]:
     out = []
     for p in sorted(config.folder("approval-queue").glob(f"{glob.escape(item_id)}_*.json")):
         try:
-            if json.loads(p.read_text()).get("id") == item_id:
+            if json.loads(p.read_text(encoding="utf-8")).get("id") == item_id:
                 out.append(p)
         except (OSError, ValueError, AttributeError):
             continue
@@ -263,7 +263,7 @@ def list_queue() -> list[dict]:
     """List all items in approval queue."""
     items = []
     for f in sorted(config.folder("approval-queue").glob("*.json")):
-        items.append(json.loads(f.read_text()))
+        items.append(json.loads(f.read_text(encoding="utf-8")))
     return items
 
 
@@ -285,7 +285,7 @@ def _single_item(item_id: str) -> tuple[Path, dict]:
     matches = _queue_paths(item_id)
     if len(matches) != 1:
         raise ValueError(f"no single queue item with id {item_id!r} ({len(matches)} found)")
-    return matches[0], json.loads(matches[0].read_text())
+    return matches[0], json.loads(matches[0].read_text(encoding="utf-8"))
 
 
 def review_item(item_id: str, decision: str, note: str = "", reviewer: str = "", override: str = "") -> dict:
@@ -339,7 +339,7 @@ def review_item(item_id: str, decision: str, note: str = "", reviewer: str = "",
                                          "verdict": "blocked", "reason": reason}
         record["approved_content_sha256"] = current
     item.update(status=decision, review_note=note.strip(), reviewed_by=reviewer.strip(), reviewed_at=now, **record)
-    path.write_text(json.dumps(item, indent=2, ensure_ascii=False))
+    path.write_text(json.dumps(item, indent=2, ensure_ascii=False), encoding="utf-8")
     return item
 
 
@@ -359,7 +359,7 @@ def requeue_item(item_id: str) -> str:
                                 extra={"requeued_from": item_id, "style": lint_summary(lint_draft(content))})
     old.update(status_before=old.get("status"), status="superseded", superseded_by=new_id,
                superseded_at=datetime.now(timezone.utc).isoformat())
-    path.write_text(json.dumps(old, indent=2, ensure_ascii=False))
+    path.write_text(json.dumps(old, indent=2, ensure_ascii=False), encoding="utf-8")
     return new_id
 
 

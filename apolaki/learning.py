@@ -75,7 +75,7 @@ def _read_switch() -> tuple[dict | None, str | None]:
     """(the switch's contents or None when there is no file, the problem with it or None)."""
     path = switch_path()
     try:
-        raw = path.read_text()
+        raw = path.read_text(encoding="utf-8")
     except FileNotFoundError:
         return None, None
     except OSError as e:
@@ -116,7 +116,7 @@ def why_not(draft: bool = True) -> str | None:
 
 def _todays_changes(day: str) -> int:
     try:
-        lines = log_path().read_text().splitlines()
+        lines = log_path().read_text(encoding="utf-8").splitlines()
     except FileNotFoundError:
         return 0
     n = 0
@@ -146,7 +146,7 @@ def pause(reason: str) -> Path:
     path = pause_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"paused_at": datetime.now().isoformat(timespec="seconds"), "reason": reason,
-                                "by": "apolaki.engine"}, indent=1))
+                                "by": "apolaki.engine"}, indent=1), encoding="utf-8")
     return path
 
 

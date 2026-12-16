@@ -95,7 +95,7 @@ class ApolakiEngine:
 
     def _load_beliefs(self) -> None:
         try:
-            rows = json.loads(self._beliefs_path().read_text())
+            rows = json.loads(self._beliefs_path().read_text(encoding="utf-8"))
         except (OSError, ValueError):
             rows = []
         for r in rows:
@@ -117,7 +117,7 @@ class ApolakiEngine:
         path = self._beliefs_path()
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(rows, indent=1, ensure_ascii=False))
+        tmp.write_text(json.dumps(rows, indent=1, ensure_ascii=False), encoding="utf-8")
         tmp.replace(path)
 
     # ---- reviews -> beliefs ------------------------------------------------------------------------------------
@@ -135,7 +135,7 @@ class ApolakiEngine:
         new = []
         for f in sorted(config.folder("approval-queue").glob("*.json")):
             try:
-                item = json.loads(f.read_text())
+                item = json.loads(f.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 continue
             status = item.get("status")
