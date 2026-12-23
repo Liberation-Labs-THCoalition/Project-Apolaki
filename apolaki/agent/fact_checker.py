@@ -177,8 +177,7 @@ def check_file(filepath: str) -> dict:
     Every entry of the claim list is accounted for (2026-11-03 verifier: entries that weren't JSON objects were
     dropped without a word): unreadable_claims lists each one that isn't an object, as text, and unclassified each
     claim whose classification isn't one of the four. Both are printed for a person to read."""
-    with open(filepath) as f:
-        text = f.read()
+    text = config.read_kept_text(filepath)       # UTF-8, or the system's legacy encoding for an older Windows file
 
     out = check_document_parts(text)
     claims = [c for c in out["claims"] if isinstance(c, dict)]

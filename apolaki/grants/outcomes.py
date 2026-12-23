@@ -49,7 +49,7 @@ def seen_path() -> Path:
 def _seen() -> dict:
     path = seen_path()
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(config.read_kept_text(path))
     except FileNotFoundError:
         raise ValueError(f"there is no {path} to check the key against; for an application the hunt never saw, "
                          f"record it as unlisted (--unlisted)") from None
@@ -180,7 +180,7 @@ def summary_text(s: dict) -> str:
 def listing() -> list[str]:
     """One line per application: key, title (from seen.json when it's there), latest outcome and date, reason."""
     try:
-        seen = json.loads(seen_path().read_text())
+        seen = json.loads(config.read_kept_text(seen_path()))
         seen = seen if isinstance(seen, dict) else {}
     except (OSError, ValueError):
         seen = {}

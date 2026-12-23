@@ -59,7 +59,7 @@ def post_for_review(
         # Send as file attachment
         draft_file = APPROVAL_DIR / f"{queue_id}_{content_type}.md"
         draft_file.parent.mkdir(parents=True, exist_ok=True)
-        draft_file.write_text(draft)
+        draft_file.write_text(draft, encoding="utf-8")
 
         resp = requests.post(
             f"https://discord.com/api/v10/channels/{ADMIN_CHANNEL_ID}/messages",

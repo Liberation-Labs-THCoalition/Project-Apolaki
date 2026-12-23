@@ -11,6 +11,7 @@ Nothing is created at import. A folder is made the first time something is writt
 from __future__ import annotations
 
 import json
+import locale
 import os
 import re
 from pathlib import Path
@@ -69,10 +70,24 @@ def brand_path() -> Path:
     return Path(os.environ.get("APOLAKI_BRAND_FILE", str(home() / "brand.json"))).expanduser()
 
 
+def read_kept_text(path) -> str:
+    """Read a text file Apolaki keeps. Its files are UTF-8; one written before every file call named the encoding
+    (Windows, until 2026-12) is in the system's legacy encoding, often cp1252. Such a file is read in that encoding,
+    so an upgrade doesn't treat old beliefs or queue items as unreadable. Anything else still raises."""
+    data = Path(path).read_bytes()
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        legacy = locale.getpreferredencoding(False)
+        if legacy.replace("-", "").lower() in ("utf8", ""):
+            raise
+        return data.decode(legacy)
+
+
 def brand() -> dict:
     path = brand_path()
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(read_kept_text(path))
     except (OSError, ValueError):
         return {**DEFAULT_BRAND, **BRAND_TEXT_DEFAULTS}
     return {**DEFAULT_BRAND, **BRAND_TEXT_DEFAULTS,

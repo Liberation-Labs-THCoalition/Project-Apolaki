@@ -31,6 +31,8 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import logging
+import shutil
 import sys
 import uuid
 from dataclasses import asdict
@@ -40,6 +42,7 @@ from . import kintsugi_core as k
 from . import learning, stop
 from .agent import config
 
+log = logging.getLogger("apolaki.engine")
 BELIEFS_FILE = "engine_beliefs.json"
 FEEDBACK_LIMIT = 5                 # most recent first: older feedback goes stale (a design reason, not a measurement;
                                    # revisit once there are enough decisions to measure). The rest stay on record.
@@ -94,10 +97,14 @@ class ApolakiEngine:
         return config.home() / BELIEFS_FILE
 
     def _load_beliefs(self) -> None:
+        path = self._beliefs_path()
+        self._unreadable_beliefs = False
         try:
-            rows = json.loads(self._beliefs_path().read_text())
+            rows = json.loads(config.read_kept_text(path))
         except (OSError, ValueError):
             rows = []
+            # a file that exists but can't be read is kept: the first save copies it aside instead of losing it
+            self._unreadable_beliefs = path.exists()
         for r in rows:
             self.bdi.add_belief(k.BDIBelief(
                 id=r["id"], content=r["content"], confidence=r["confidence"], status=k.BeliefStatus(r["status"]),
@@ -116,8 +123,18 @@ class ApolakiEngine:
         rows = [self._row(b) for b in self.bdi.list_beliefs()]
         path = self._beliefs_path()
         path.parent.mkdir(parents=True, exist_ok=True)
+        if getattr(self, "_unreadable_beliefs", False) and path.exists():
+            kept = path.with_name(path.name + ".unreadable")
+            n = 1
+            while kept.exists():                       # an earlier unreadable copy is kept too, never written over
+                n += 1
+                kept = path.with_name(f"{path.name}.unreadable.{n}")
+            shutil.copy2(path, kept)
+            log.warning("Apolaki couldn't read %s, so it started with no beliefs; the old file is kept as %s",
+                        path.name, kept.name)
+            self._unreadable_beliefs = False
         tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(rows, indent=1, ensure_ascii=False))
+        tmp.write_text(json.dumps(rows, indent=1, ensure_ascii=False), encoding="utf-8")
         tmp.replace(path)
 
     # ---- reviews -> beliefs ------------------------------------------------------------------------------------
@@ -135,7 +152,7 @@ class ApolakiEngine:
         new = []
         for f in sorted(config.folder("approval-queue").glob("*.json")):
             try:
-                item = json.loads(f.read_text())
+                item = json.loads(config.read_kept_text(f))
             except (OSError, ValueError):
                 continue
             status = item.get("status")

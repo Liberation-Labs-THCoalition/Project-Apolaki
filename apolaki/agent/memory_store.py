@@ -741,7 +741,7 @@ class ApolakiMemoryStore:
         # Save to wiki dir
         safe_name = entity_name.lower().replace(" ", "_").replace("/", "_")
         wiki_file = self.wiki_path / f"{safe_name}.md"
-        wiki_file.write_text(page_content)
+        wiki_file.write_text(page_content, encoding="utf-8")
 
         # Update wiki_pages table
         self.conn.execute(
